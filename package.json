@@ -1,0 +1,17 @@
+{
+  "name": "urlshortener",
+  "module": "index.ts",
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/express": "^5.0.6"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "nanoid": "^5.1.11",
+    "postgres": "^3.4.9"
+  }
+}
