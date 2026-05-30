@@ -1,4 +1,4 @@
-import dbConnection from "./dbConnection";
+import dbConnection from "../postgres/dbConnection";
 
 const getLongUrl = async (shortCode: string) => {
     const sql = dbConnection;
@@ -6,14 +6,14 @@ const getLongUrl = async (shortCode: string) => {
 
     try {
         const result = await sql`
-        SELECT "longUrl" FROM ${sql(dbTable)}
-        WHERE "shortCode" = ${shortCode} AND "expiresAt" > NOW()
+        SELECT long_url FROM ${sql(dbTable)}
+        WHERE short_code = ${shortCode} AND expires_at > NOW()
         `
         if (!result || result.length === 0) {
             return null
         }
 
-        return result?.[0]?.longUrl ?? null
+        return result?.[0]?.long_url ?? null
     }
     catch (error) {
         throw error

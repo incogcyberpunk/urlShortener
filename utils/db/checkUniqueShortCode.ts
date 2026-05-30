@@ -1,13 +1,13 @@
-import dbConnection from "./dbConnection";
+import dbConnection from "../postgres/dbConnection";
 
-// const checkUniqueShortCode = async (shortCode: string): Promise<boolean> => {
+// const checkUniqueShortCode = async (short_code: string): Promise<boolean> => {
 const checkUniqueShortCode = async (shortCode: string) => {
     try {
         const sql = dbConnection;
         const dbTable = process.env.DB_TABLE || "urls"
         const result = await sql`
             SELECT COUNT(*) FROM ${sql(dbTable)}
-            WHERE "shortCode" = ${shortCode}
+            WHERE short_code = ${shortCode}
         `
         return parseInt(result[0]?.count) === 0
     }
