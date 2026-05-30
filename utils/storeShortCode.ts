@@ -1,7 +1,7 @@
 import dbConnection from "./dbConnection";
 
 const storeShortCode = async (shortCode: string, longUrl: string, expiresAt?: string) => {
-    const sql = await dbConnection()
+    const sql = dbConnection;
     const dbTable = process.env.DB_TABLE || "urls"
     const expiresAtValue = expiresAt ?? new Date(Date.now() + 7 * 86400 * 1000).toISOString() // Default to 7 days from now
 

@@ -5,7 +5,13 @@ const getShortCode = (): string => {
     const length = 6 // Desired length of the short code
     const nanoid = customAlphabet(alphabet, length)
 
-    return nanoid() // Return the short code
+    try {
+        return nanoid() // Return the short code
+    }
+    catch (error) {
+        console.error("Error generating short code:", error)
+        throw error
+    }
 }
 
 export default getShortCode
