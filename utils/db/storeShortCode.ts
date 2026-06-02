@@ -1,4 +1,4 @@
-import dbConnection from "../postgres/dbConnection";
+import dbConnection from "../modules/dbConnection";
 
 const storeShortCode = async (short_code: string, longUrl: string, expiresAt?: string) => {
     const sql = dbConnection;

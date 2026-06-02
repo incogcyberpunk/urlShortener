@@ -1,4 +1,4 @@
-import dbConnection from "../postgres/dbConnection";
+import dbConnection from "../modules/dbConnection";
 
 // const checkUniqueShortCode = async (short_code: string): Promise<boolean> => {
 const checkUniqueShortCode = async (shortCode: string) => {
