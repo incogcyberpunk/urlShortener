@@ -6,25 +6,27 @@ import getLongUrl from "../utils/db/getLongUrl";
 import cacheRequest from "../utils/redis/cacheRequest";
 import checkUniqueShortCode from "../utils/db/checkUniqueShortCode";
 import storeShortCode from "../utils/db/storeShortCode";
+import deleteShortCode from "../utils/db/deleteShortCode";
 
 const router = Router();
 
+// Create a short URL
 router.post('/shorten', async (req, res) => {
-    const longUrl = req.body.url as string
+    const longUrl = req.body.longUrl as string
     if (!longUrl.startsWith('http') || !longUrl.startsWith('https') || !longUrl) {
         return res.status(400).json({ error: "Proper URL is required" })
     }
 
-    let short_code = generateShortCode()
+    let shortCode = generateShortCode()
 
     // Check from db if short_code collision exists, if yes, generate a new one until we get a unique code
-    while (!await checkUniqueShortCode(short_code)) {
-        console.warn(`Generating new short code due to collision for: ${short_code}`)
-        short_code = generateShortCode()
+    while (!await checkUniqueShortCode(shortCode)) {
+        console.warn(`Generating new short code due to collision for: ${shortCode}`)
+        shortCode = generateShortCode()
     }
 
-    const shortUrl = `${req.protocol}://${req.headers.host}/${short_code}`
-    const result = await storeShortCode(short_code, longUrl)
+    const shortUrl = `${req.protocol}://${req.headers.host}/${shortCode}`
+    const result = await storeShortCode(shortCode, longUrl)
     if (result) {
         res.status(200).send(`${shortUrl}`)
     }
@@ -34,6 +36,7 @@ router.post('/shorten', async (req, res) => {
 
 })
 
+// Redirect to the long URL
 router.get('/:shortCode', async (req, res) => {
     const shortCode = req.params.shortCode;
     const shortUrl = `${req.protocol}://${req.headers.host}/${shortCode}`
@@ -41,7 +44,8 @@ router.get('/:shortCode', async (req, res) => {
     // Check if short code exists in cache like Redis
     const cachedLongUrl = await getCachedRequest(shortCode)
     if (cachedLongUrl) {
-        console.log(`Redirecting short URL \`${shortUrl}\` to \`${cachedLongUrl}\` from cache`)
+        console.log(`Redirecting to \`${cachedLongUrl}\` from cache for \`${shortCode}\``);
+
         await maintainHitCount(shortCode);
         return res.status(302).redirect(cachedLongUrl)
     }
@@ -60,5 +64,43 @@ router.get('/:shortCode', async (req, res) => {
     //
 
 })
+
+// Delete the short URL
+router.post('/delete', async (req, res) => {
+    // const { shortCode: string } = req.body;
+    const shortCode: string = req.body.shortCode;
+
+    if (!shortCode) return res.status(404).send('Provide a proper short URL')
+
+    if (await deleteShortCode(shortCode)) {
+        res.status(200).json({ message: "Short code deleted successfully" })
+    }
+    else {
+        res.status(500).json({ error: "Failed to delete short code" })
+    }
+})
+
+// Create a custom short URL
+router.post('/custom', async (req, res) => {
+    const customCode: string = req.body.customCode;
+    const longUrl: string = req.body.longUrl;
+
+    // Check if custom code is longer than 10 characters
+    if (customCode.length > 10) return res.status(400).send(`Custom Code can not be longer than 10 characters !!`)
+
+    // Check from db if customCode collision exists, if yes, return an error 
+    if (!await checkUniqueShortCode(customCode)) {
+        return res.status(400).json({ error: "Custom code already exists, please choose a different one" })
+    }
+
+    const shortUrl = `${req.protocol}://${req.headers.host}/${customCode}`
+    const result = await storeShortCode(customCode, longUrl)
+    if (result) {
+        res.status(200).send(`${shortUrl}`)
+    }
+    else {
+        res.status(500).json({ error: "Failed to store short code" })
+    }
+});
 
 export default router;

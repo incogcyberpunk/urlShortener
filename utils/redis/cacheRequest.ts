@@ -10,7 +10,6 @@ const cacheRequest = async (shortCode: string, longUrl: string, expiresAt: Date)
     }
 
     try {
-
         await redis.set(`long_url:${shortCode}`, longUrl, "EX", ttlInSeconds);
         console.log(`Cached long URL for short code ${shortCode} with TTL of ${ttlInSeconds} seconds`)
     }
