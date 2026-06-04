@@ -44,6 +44,7 @@ app.get('/:shortCode', async (req, res) => {
     const cachedLongUrl = await getCachedRequest(shortCode)
     if (cachedLongUrl) {
         console.log(`Redirecting short URL \`${shortUrl}\` to \`${cachedLongUrl}\` from cache`)
+        await maintainHitCount(shortCode);
         return res.status(302).redirect(cachedLongUrl)
     }
 
@@ -56,7 +57,6 @@ app.get('/:shortCode', async (req, res) => {
 
     await maintainHitCount(shortCode);
 
-    // await incrementHitCount(process.env.DB_TABLE || 'urls', shortCode)
     console.log(`Redirecting short URL \`${shortUrl}\` to \`${longUrl}\``)
     res.status(302).redirect(longUrl)
     //
@@ -65,6 +65,5 @@ app.get('/:shortCode', async (req, res) => {
 
 app.listen(8000, () => console.log('Server started at port 8000'))
 
-// Flush the hit counts from Redis to PostgreSQL every 1 minute
 const flushInterval = 150; // in seconds
 setInterval(flushCounts, flushInterval * 1000)
