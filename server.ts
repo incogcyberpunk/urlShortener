@@ -3,9 +3,10 @@ import storeShortCode from "./utils/db/storeShortCode";
 import generateShortCode from "./utils/code/generateShortCode";
 import getLongUrl from "./utils/db/getLongUrl";
 import checkUniqueShortCode from "./utils/db/checkUniqueShortCode";
-import incrementHitCount from "./utils/db/incrementHitCount";
 import flushCounts from "./utils/redis/flushCounts";
 import getCachedRequest from "./utils/redis/getCachedRequest";
+import cacheRequest from "./utils/redis/cacheRequest";
+import maintainHitCount from "./utils/redis/maintainHitCount";
 
 
 const app = express();
@@ -42,16 +43,18 @@ app.get('/:shortCode', async (req, res) => {
     // Check if short code exists in cache like Redis
     const cachedLongUrl = await getCachedRequest(shortCode)
     if (cachedLongUrl) {
-        console.log(`Cache hit for short code: ${shortCode}`)
         console.log(`Redirecting short URL \`${shortUrl}\` to \`${cachedLongUrl}\` from cache`)
         return res.status(302).redirect(cachedLongUrl)
     }
 
     // Get longUrl from database
-    const longUrl = await getLongUrl(shortCode)
+    const longUrlData = await getLongUrl(shortCode)
+    if (!longUrlData) return res.status(404).json({ error: "Short code not found or expired" })
 
-    // If not found, return 404
-    if (!longUrl) return res.status(404).json({ error: "Short code not found or expired" })
+    const { longUrl, expiresAt } = longUrlData;
+    await cacheRequest(shortCode, longUrl, expiresAt);
+
+    await maintainHitCount(shortCode);
 
     // await incrementHitCount(process.env.DB_TABLE || 'urls', shortCode)
     console.log(`Redirecting short URL \`${shortUrl}\` to \`${longUrl}\``)
@@ -63,5 +66,5 @@ app.get('/:shortCode', async (req, res) => {
 app.listen(8000, () => console.log('Server started at port 8000'))
 
 // Flush the hit counts from Redis to PostgreSQL every 1 minute
-const flushInterval = 120_000; // in milliseconds
-setInterval(flushCounts, flushInterval)
+const flushInterval = 150; // in seconds
+setInterval(flushCounts, flushInterval * 1000)
