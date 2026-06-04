@@ -15,7 +15,9 @@ app.disable('x-powered-by')
 
 app.post('/shorten', async (req, res) => {
     const longUrl = req.body.url as string
-    if (!longUrl) return res.status(400).json({ error: "URL is required" })
+    if (!longUrl.startsWith('http') || !longUrl.startsWith('https') || !longUrl) {
+        return res.status(400).json({ error: "Proper URL is required" })
+    }
 
     let short_code = generateShortCode()
 
