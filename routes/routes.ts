@@ -1,5 +1,5 @@
 import { Router } from "express";
-import generateShortCode from "../utils/code/generateShortCode";
+import generateShortCode from "../utils/shortCode/generateShortCode";
 import getCachedRequest from "../utils/redis/getCachedRequest";
 import maintainHitCount from "../utils/redis/maintainHitCount";
 import getLongUrl from "../utils/db/getLongUrl";
@@ -7,14 +7,19 @@ import cacheRequest from "../utils/redis/cacheRequest";
 import checkUniqueShortCode from "../utils/db/checkUniqueShortCode";
 import storeShortCode from "../utils/db/storeShortCode";
 import deleteShortCode from "../utils/db/deleteShortCode";
+import checkValidUrl from "../utils/longUrl/checkValidUrl";
 
 const router = Router();
 
 // Create a short URL
 router.post('/shorten', async (req, res) => {
-    const longUrl = req.body.longUrl as string
-    if (!longUrl.startsWith('http') || !longUrl.startsWith('https') || !longUrl) {
+    const longUrl = req.body.longUrl as string;
+    if (!longUrl) {
         return res.status(400).json({ error: "Proper URL is required" })
+    }
+
+    if (!checkValidUrl(longUrl)) {
+        return res.status(400).json({ error: "Invalid URL format. Please provide a valid URL starting with http:// or https://" })
     }
 
     let shortCode = generateShortCode()
@@ -70,7 +75,7 @@ router.post('/delete', async (req, res) => {
     // const { shortCode: string } = req.body;
     const shortCode: string = req.body.shortCode;
 
-    if (!shortCode) return res.status(404).send('Provide a proper short URL')
+    if (!shortCode) return res.status(400).send('Provide a proper short URL')
 
     if (await deleteShortCode(shortCode)) {
         res.status(200).json({ message: "Short code deleted successfully" })
@@ -84,6 +89,10 @@ router.post('/delete', async (req, res) => {
 router.post('/custom', async (req, res) => {
     const customCode: string = req.body.customCode;
     const longUrl: string = req.body.longUrl;
+
+    if (!longUrl || !checkValidUrl(longUrl)) {
+        return res.status(400).json({ error: "Invalid URL format. Please provide a valid URL starting with http:// or https://" })
+    }
 
     // Check if custom code is longer than 10 characters
     if (customCode.length > 10) return res.status(400).send(`Custom Code can not be longer than 10 characters !!`)
