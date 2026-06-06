@@ -15,6 +15,9 @@ const storeShortCode = async (short_code: string, longUrl: string, expiresAt?: s
     } catch (error) {
         throw error
     }
+    finally {
+        await sql.end()
+    }
 }
 
 export default storeShortCode

@@ -15,6 +15,9 @@ const deleteShortCode = async (shortCode: string): Promise<Boolean> => {
         console.error('Error deleting short code:', error);
         throw error;
     }
+    finally {
+        await sql.end()
+    }
 }
 
 export default deleteShortCode;

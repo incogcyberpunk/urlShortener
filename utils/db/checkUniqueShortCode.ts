@@ -2,9 +2,9 @@ import dbConnection from "../modules/dbConnection";
 
 // const checkUniqueShortCode = async (short_code: string): Promise<boolean> => {
 const checkUniqueShortCode = async (shortCode: string) => {
+    const sql = dbConnection;
+    const dbTable = process.env.DB_TABLE || "urls"
     try {
-        const sql = dbConnection;
-        const dbTable = process.env.DB_TABLE || "urls"
         const result = await sql`
             SELECT COUNT(*) FROM ${sql(dbTable)}
             WHERE short_code = ${shortCode}
@@ -14,6 +14,9 @@ const checkUniqueShortCode = async (shortCode: string) => {
     catch (error) {
         console.error("Error checking unique short code:", error);
         throw error;
+    }
+    finally {
+        await sql.end()
     }
 };
 
