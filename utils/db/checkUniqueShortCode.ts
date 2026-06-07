@@ -15,9 +15,6 @@ const checkUniqueShortCode = async (shortCode: string) => {
         console.error("Error checking unique short code:", error);
         throw error;
     }
-    finally {
-        await sql.end()
-    }
 };
 
 export default checkUniqueShortCode;
