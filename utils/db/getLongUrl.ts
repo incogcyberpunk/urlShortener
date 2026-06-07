@@ -25,9 +25,6 @@ const getLongUrl = async (shortCode: string): Promise<{ longUrl: string, expires
     catch (error) {
         throw error
     }
-    finally {
-        await sql.end()
-    }
 }
 
 export default getLongUrl
