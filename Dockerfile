@@ -8,7 +8,7 @@ RUN bun install --frozen-lockfile --production
 
 COPY . .
 
-EXPOSE 3000
+EXPOSE 8000
 
 CMD ["./entrypoint.sh"]
 
