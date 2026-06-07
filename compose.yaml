@@ -9,6 +9,8 @@ services:
       - 5000:5000
     networks:
       - urlShortener_network
+      - redis_network
+      - postgres_network
 
   redis:
     image: redis:8.6-trixie
