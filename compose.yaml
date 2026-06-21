@@ -1,7 +1,7 @@
 ---
 services:
   urlShortener:
-    image: url_shortener:v2
+    image: incogcyberpunk/url_shortener:v4
     container_name: urlShortener
     env_file:
       - .env
@@ -43,6 +43,10 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - 8080:8080
+    networks:
+      - urlShortener_network
+      - redis_network
+      - postgres_network
 
 volumes:
   redis-data:
