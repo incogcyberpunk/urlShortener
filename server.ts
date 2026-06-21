@@ -13,7 +13,7 @@ app.use(cors({
 
 app.use(urlRouter)
 
-app.listen(8000, () => {
+app.listen(process.env.PORT, () => {
     const flushInterval = 150; // in seconds
     setInterval(flushCounts, flushInterval * 1000) // Flush counts every flushInterval seconds
 
