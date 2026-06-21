@@ -1,10 +1,15 @@
 import express from "express"
 import flushCounts from "./utils/redis/flushCounts";
 import urlRouter from "./routes/routes";
+import cors from "cors"
 
 const app = express();
 app.use(express.json())
 app.disable('x-powered-by')
+
+app.use(cors({
+    origin: process.env.FRONTEND_URL
+}))
 
 app.use(urlRouter)
 
