@@ -28,22 +28,25 @@ export function ThemeSwitcher() {
 
   return (
     <div className="flex items-center gap-2">
-      {/* Mode Toggle - only show if theme supports multiple modes */}
-      {canToggleMode && (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setMode(mode === "light" ? "dark" : "light")}
-          className="neon-glow"
-          title={`Switch to ${mode === "light" ? "dark" : "light"} mode`}
-        >
-          {mode === "light" ? (
-            <Moon className="h-4 w-4" />
-          ) : (
-            <Sun className="h-4 w-4" />
-          )}
-        </Button>
-      )}
+      {/* Mode Toggle - locked (disabled) when the theme supports only one mode */}
+      <Button
+        variant="ghost"
+        size="icon"
+        disabled={!canToggleMode}
+        onClick={() => setMode(mode === "light" ? "dark" : "light")}
+        className="neon-glow"
+        title={
+          canToggleMode
+            ? `Switch to ${mode === "light" ? "dark" : "light"} mode`
+            : `${currentTheme.label} only supports ${mode} mode`
+        }
+      >
+        {mode === "light" ? (
+          <Moon className="h-4 w-4" />
+        ) : (
+          <Sun className="h-4 w-4" />
+        )}
+      </Button>
 
       {/* Theme Dropdown */}
       <DropdownMenu>
