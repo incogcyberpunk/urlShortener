@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { isValidUrl, isValidCustomCode, getUrlErrorMessage, getCustomCodeErrorMessage } from "@/lib/validators";
+import { useDebouncedValidity } from "@/hooks/useDebouncedValidity";
 import { AlertCircle, Check, X } from "lucide-react";
 
 interface UrlFormProps {
@@ -24,81 +25,11 @@ export function UrlForm({ onSubmitAuto, onSubmitCustom, isLoading }: UrlFormProp
   const [autoError, setAutoError] = useState("");
   const [customError, setCustomError] = useState("");
 
-  // Debounced validation states - only show after 1s of no typing
-  const [autoUrlValid, setAutoUrlValid] = useState<boolean | null>(null);
-  const [customCodeValid, setCustomCodeValid] = useState<boolean | null>(null);
-  const [customUrlValid, setCustomUrlValid] = useState<boolean | null>(null);
-
-  // Debounce timers
-  const autoUrlTimer = useRef<number | null>(null);
-  const customCodeTimer = useRef<number | null>(null);
-  const customUrlTimer = useRef<number | null>(null);
-
-  // Debounced validation for auto URL
-  useEffect(() => {
-    if (autoUrlTimer.current !== null) {
-      window.clearTimeout(autoUrlTimer.current);
-    }
-
-    if (!autoUrl) {
-      setAutoUrlValid(null);
-      return;
-    }
-
-    autoUrlTimer.current = window.setTimeout(() => {
-      setAutoUrlValid(isValidUrl(autoUrl));
-    }, 1000);
-
-    return () => {
-      if (autoUrlTimer.current !== null) {
-        window.clearTimeout(autoUrlTimer.current);
-      }
-    };
-  }, [autoUrl]);
-
-  // Debounced validation for custom code
-  useEffect(() => {
-    if (customCodeTimer.current !== null) {
-      window.clearTimeout(customCodeTimer.current);
-    }
-
-    if (!customCode) {
-      setCustomCodeValid(null);
-      return;
-    }
-
-    customCodeTimer.current = window.setTimeout(() => {
-      setCustomCodeValid(isValidCustomCode(customCode));
-    }, 1000);
-
-    return () => {
-      if (customCodeTimer.current !== null) {
-        window.clearTimeout(customCodeTimer.current);
-      }
-    };
-  }, [customCode]);
-
-  // Debounced validation for custom URL
-  useEffect(() => {
-    if (customUrlTimer.current !== null) {
-      window.clearTimeout(customUrlTimer.current);
-    }
-
-    if (!customUrl) {
-      setCustomUrlValid(null);
-      return;
-    }
-
-    customUrlTimer.current = window.setTimeout(() => {
-      setCustomUrlValid(isValidUrl(customUrl));
-    }, 1000);
-
-    return () => {
-      if (customUrlTimer.current !== null) {
-        window.clearTimeout(customUrlTimer.current);
-      }
-    };
-  }, [customUrl]);
+  // Debounced validation verdicts - resolve 1s after the user stops typing.
+  // null = no verdict yet (hides the ✓/✗ icon).
+  const autoUrlValid = useDebouncedValidity(autoUrl, isValidUrl);
+  const customCodeValid = useDebouncedValidity(customCode, isValidCustomCode);
+  const customUrlValid = useDebouncedValidity(customUrl, isValidUrl);
 
   const handleAutoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
