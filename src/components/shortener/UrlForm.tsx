@@ -138,14 +138,14 @@ export function UrlForm({ onSubmitAuto, onSubmitCustom, isLoading }: UrlFormProp
               <div className="relative mb-3">
                 <Input
                   type="text"
-                  placeholder="Custom code (1-10 letters/numbers)"
+                  placeholder="Custom code (1-15 letters/numbers)"
                   value={customCode}
                   onChange={(e) => {
                     setCustomCode(e.target.value);
                     setCustomError("");
                   }}
                   disabled={isLoading}
-                  maxLength={10}
+                  maxLength={15}
                   className="neon-border pr-10"
                 />
                 {/* Debounced Validation Icon - shows after 1s of no typing */}

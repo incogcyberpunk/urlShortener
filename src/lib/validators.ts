@@ -25,11 +25,11 @@ export function isValidUrl(value: string): boolean {
 /**
  * Validate a custom code
  * - Letters and digits only: [A-Za-z0-9]
- * - 1-10 characters
+ * - 1-15 characters
  * - No underscores, hyphens, or special characters
  */
 export function isValidCustomCode(value: string): boolean {
-  const regex = /^[A-Za-z0-9]{1,10}$/;
+  const regex = /^[A-Za-z0-9]{1,15}$/;
   return regex.test(value);
 }
 
@@ -61,10 +61,10 @@ export function getCustomCodeErrorMessage(value: string): string | null {
   if (!value) {
     return 'Custom code is required';
   }
-  if (value.length > 10) {
-    return 'Custom code is too long (max 10 characters)';
+  if (value.length > 15) {
+    return 'Custom code is too long (max 15 characters)';
   }
-  if (!/^[A-Za-z0-9]{1,10}$/.test(value)) {
+  if (!/^[A-Za-z0-9]{1,15}$/.test(value)) {
     return 'Custom code must contain only letters and numbers';
   }
   return null;
