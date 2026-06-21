@@ -141,7 +141,7 @@ export function UrlForm({ onSubmitAuto, onSubmitCustom, isLoading }: UrlFormProp
                   placeholder="Custom code (1-10 letters/numbers)"
                   value={customCode}
                   onChange={(e) => {
-                    setCustomCode(e.target.value.toUpperCase());
+                    setCustomCode(e.target.value);
                     setCustomError("");
                   }}
                   disabled={isLoading}
