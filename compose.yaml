@@ -1,7 +1,7 @@
 ---
 services:
   urlShortener:
-    image: incogcyberpunk/url_shortener:v4
+    image: incogcyberpunk/url_shortener:v6
     container_name: urlShortener
     env_file:
       - .env
