@@ -94,8 +94,8 @@ router.post('/custom', async (req, res) => {
         return res.status(400).json({ error: "Invalid URL format. Please provide a valid URL starting with http:// or https://" })
     }
 
-    // Check if custom code is longer than 10 characters
-    if (customCode.length > 10) return res.status(400).send(`Custom Code can not be longer than 10 characters !!`)
+    // Check if custom code is longer than 15 characters
+    if (customCode.length > 15) return res.status(400).send(`Custom Code can not be longer than 15 characters !!`)
 
     // Check from db if customCode collision exists, if yes, return an error 
     if (!await checkUniqueShortCode(customCode)) {
