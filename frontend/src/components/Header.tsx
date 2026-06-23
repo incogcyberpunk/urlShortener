@@ -11,12 +11,12 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border/50 backdrop-blur-sm bg-background/80">
       <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
         {/* Logo & Brand */}
-        <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+        <Link href="/" className="brand-logo flex items-center gap-2 transition-opacity">
           {/* Neon Cyan → Magenta Symbol */}
-          <div className="w-8 h-8 rounded-sm bg-gradient-to-br from-primary to-accent flex items-center justify-center font-bold text-primary-foreground text-lg">
+          <div className="brand-arrow w-8 h-8 rounded-sm bg-gradient-to-br from-primary to-accent flex items-center justify-center font-bold text-primary-foreground text-lg">
             →
           </div>
-          <span className="text-lg font-bold text-foreground hidden sm:inline">
+          <span className="animate-brand-appear brand-shimmer text-lg font-bold hidden sm:inline">
             Snipurl
           </span>
         </Link>
