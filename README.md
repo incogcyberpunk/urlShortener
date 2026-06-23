@@ -1,5 +1,9 @@
 # Snipurl
 
+<p align="center">
+  <img src="assets/url-shorten.svg" alt="Demo: a long URL being snipped into a short snipurl.app link" width="680" />
+</p>
+
 A URL shortener built as a monorepo: an Express + Bun API backed by PostgreSQL and Redis, and a React frontend. Short codes are generated on the fly (or set manually), redirects are served from a Redis cache with the database as the source of truth, and hit counts are buffered in Redis and flushed to Postgres in the background to keep the redirect path fast.
 
 ## Repository layout
