@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { Github } from "lucide-react";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 /**
@@ -29,6 +30,17 @@ export function Header() {
           <Link href="/about" className="text-sm text-foreground/70 hover:text-primary transition-colors">
             About
           </Link>
+
+          {/* GitHub Link */}
+          <a
+            href="https://github.com/incogcyberpunk/urlShortener"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View source on GitHub"
+            className="text-foreground/70 hover:text-primary transition-colors"
+          >
+            <Github className="w-5 h-5" />
+          </a>
 
           {/* Theme Switcher */}
           <ThemeSwitcher />
