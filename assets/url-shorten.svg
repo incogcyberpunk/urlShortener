@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 200" width="680" height="200" font-family="'JetBrains Mono','Courier New',monospace">
+  <!-- background card -->
+  <rect width="680" height="200" rx="14" fill="#0d1117"/>
+  <rect x="0.5" y="0.5" width="679" height="199" rx="13.5" fill="none" stroke="#21262d"/>
+
+  <!-- window dots -->
+  <circle cx="24" cy="24" r="5" fill="#ff5f56"/>
+  <circle cx="42" cy="24" r="5" fill="#ffbd2e"/>
+  <circle cx="60" cy="24" r="5" fill="#27c93f"/>
+  <text x="340" y="28" text-anchor="middle" font-size="12" fill="#6e7681">snipurl</text>
+
+  <!-- LONG URL stage -->
+  <g>
+    <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.42;0.5;0.97;1" dur="6s" repeatCount="indefinite"/>
+    <text x="34" y="92" font-size="15" fill="#8b949e">$ shorten</text>
+    <text x="34" y="120" font-size="15" fill="#58a6ff">https://example.com/articles/2026/<tspan fill="#c9d1d9">the-complete-guide</tspan>?ref=newsletter</text>
+    <!-- snip line sweeping across -->
+    <line x1="34" y1="112" x2="34" y2="128" stroke="#f778ba" stroke-width="2" stroke-dasharray="3 3">
+      <animate attributeName="x1" values="34;560" keyTimes="0;1" dur="2.5s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="34;560" keyTimes="0;1" dur="2.5s" repeatCount="indefinite"/>
+    </line>
+    <!-- scissors riding the snip line -->
+    <text y="108" font-size="18">
+      ✂️
+      <animate attributeName="x" values="24;550" keyTimes="0;1" dur="2.5s" repeatCount="indefinite"/>
+    </text>
+  </g>
+
+  <!-- SHORT URL stage -->
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.5;0.56;0.97;1" dur="6s" repeatCount="indefinite"/>
+    <text x="34" y="92" font-size="15" fill="#8b949e">$ shorten</text>
+    <text x="34" y="124" font-size="22" fill="#27c93f" font-weight="bold">
+      ✦ snipurl.app/<tspan fill="#f778ba">x7Gk2</tspan>
+      <animate attributeName="font-size" values="14;24;22" keyTimes="0;0.6;1" dur="0.5s" begin="3s" repeatCount="indefinite"/>
+    </text>
+    <text x="34" y="156" font-size="13" fill="#6e7681">copied to clipboard ✓</text>
+  </g>
+</svg>
