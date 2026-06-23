@@ -1,0 +1,10 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS urls (
+    uid UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    short_code VARCHAR(15) NOT NULL UNIQUE,
+    long_url TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '14 days',
+    hit_count BIGINT NOT NULL DEFAULT 0
+);
