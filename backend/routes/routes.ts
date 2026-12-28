@@ -8,6 +8,7 @@ import checkUniqueShortCode from "../utils/db/checkUniqueShortCode";
 import storeShortCode from "../utils/db/storeShortCode";
 import deleteShortCode from "../utils/db/deleteShortCode";
 import checkValidUrl from "../utils/longUrl/checkValidUrl";
+import config from "../utils/modules/config";
 
 const router = Router();
 
@@ -30,7 +31,7 @@ router.post('/shorten', async (req, res) => {
         shortCode = generateShortCode()
     }
 
-    const shortUrl = `${req.protocol}://${req.headers.host}/${shortCode}`
+    const shortUrl = `${config.publicBaseUrl}/${shortCode}`
     const result = await storeShortCode(shortCode, longUrl)
     if (result) {
         res.status(200).send(`${shortUrl}`)
@@ -44,7 +45,7 @@ router.post('/shorten', async (req, res) => {
 // Redirect to the long URL
 router.get('/:shortCode', async (req, res) => {
     const shortCode = req.params.shortCode;
-    const shortUrl = `${req.protocol}://${req.headers.host}/${shortCode}`
+    const shortUrl = `${config.publicBaseUrl}/${shortCode}`
 
     // Check if short code exists in cache like Redis
     const cachedLongUrl = await getCachedRequest(shortCode)
@@ -102,7 +103,7 @@ router.post('/custom', async (req, res) => {
         return res.status(400).json({ error: "Custom code already exists, please choose a different one" })
     }
 
-    const shortUrl = `${req.protocol}://${req.headers.host}/${customCode}`
+    const shortUrl = `${config.publicBaseUrl}/${customCode}`
     const result = await storeShortCode(customCode, longUrl)
     if (result) {
         res.status(200).send(`${shortUrl}`)
