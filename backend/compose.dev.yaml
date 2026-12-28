@@ -1,0 +1,10 @@
+---
+# Publishes PostgreSQL and Redis on loopback so the API can run on the host with `bun run dev`:
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d postgres redis
+services:
+  postgres:
+    ports:
+      - 127.0.0.1:5454:5432
+  redis:
+    ports:
+      - 127.0.0.1:6379:6379

@@ -1,12 +1,35 @@
 ---
+# Settings come from backend/.env (copy .env.example). PostgreSQL and Redis are reachable only
+# inside the Compose networks; compose.dev.yaml publishes them on 127.0.0.1 when you need that.
 services:
   urlShortener:
-    image: incogcyberpunk/url_shortener:v6
+    build: .
+    # Built from this directory by default. Set API_IMAGE to run a pushed image instead.
+    image: ${API_IMAGE:-snipurl-api:local}
     container_name: urlShortener
     env_file:
       - .env
+    environment:
+      # The Compose topology, so .env can keep host values for running the API outside Docker.
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      PORT: "8000"
     ports:
-      - 8000:8000
+      # Loopback only. Put a TLS reverse proxy in front instead of publishing this widely.
+      - 127.0.0.1:8000:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:8000/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     networks:
       - urlShortener_network
       - redis_network
@@ -17,9 +40,12 @@ services:
     container_name: urlShortener-redis
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
-      - redis-data:/data/redisData
-    ports:
-      - 6379:6379
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - redis_network
 
@@ -27,26 +53,33 @@ services:
     image: postgres:18-bookworm
     container_name: urlShortener-postgres
     volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18/docker, inside this mount.
       - postgres-data:/var/lib/postgresql
-    ports:
-      - 5454:5432
     environment:
-      POSTGRES_DB: url_shortener
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${DB_NAME:-url_shortener}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in backend/.env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     networks:
       - postgres_network
 
+  # Optional log viewer: docker compose --profile logs up -d
+  # It needs the Docker socket. Mounting it read-only does not limit the Docker API, so Dozzle
+  # (and anyone who can reach its UI) can control every container on the host. Keep it on
+  # loopback and do not run it on a shared or production host.
   dozzle:
     image: amir20/dozzle
     container_name: dozzleContainer
+    profiles: ["logs"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
-      - 8080:8080
-    networks:
-      - urlShortener_network
-      - redis_network
-      - postgres_network
+      - 127.0.0.1:8080:8080
 
 volumes:
   redis-data:
