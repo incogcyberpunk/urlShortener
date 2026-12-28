@@ -9,8 +9,13 @@
     "@types/redis": "^4.0.11"
   },
   "scripts": {
-    "start": "bun run --watch server.ts",
-    "migrate": "bun run utils/modules/runMigrations.ts"
+    "start": "bun server.ts",
+    "dev": "bun --watch server.ts",
+    "migrate": "bun utils/modules/runMigrations.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "test:deps": "docker compose -f compose.test.yaml up -d --wait",
+    "test:deps:down": "docker compose -f compose.test.yaml down"
   },
   "peerDependencies": {
     "typescript": "^5"

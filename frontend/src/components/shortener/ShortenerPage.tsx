@@ -1,11 +1,11 @@
 import { useState, useCallback } from "react";
-import { shorten, shortenCustom, deleteShort } from "@/lib/api";
+import { shorten, shortenCustom, deleteShort, type CreatedLink } from "@/lib/api";
 import { ShrinkDemo } from "./ShrinkDemo";
 import { UrlForm } from "./UrlForm";
 import { ResultCard } from "./ResultCard";
 
-interface Result {
-  shortUrl: string;
+// The management token stays in memory only, so deletion works for the link created in this page session.
+interface Result extends CreatedLink {
   longUrl: string;
 }
 
@@ -23,8 +23,8 @@ export function ShortenerPage() {
   const handleShortenAuto = useCallback(async (longUrl: string) => {
     setIsLoading(true);
     try {
-      const shortUrl = await shorten(longUrl);
-      setResult({ shortUrl, longUrl });
+      const link = await shorten(longUrl);
+      setResult({ ...link, longUrl });
     } catch (err) {
       throw err;
     } finally {
@@ -35,8 +35,8 @@ export function ShortenerPage() {
   const handleShortenCustom = useCallback(async (customCode: string, longUrl: string) => {
     setIsLoading(true);
     try {
-      const shortUrl = await shortenCustom(customCode, longUrl);
-      setResult({ shortUrl, longUrl });
+      const link = await shortenCustom(customCode, longUrl);
+      setResult({ ...link, longUrl });
     } catch (err) {
       throw err;
     } finally {
@@ -49,11 +49,7 @@ export function ShortenerPage() {
 
     setIsDeleting(true);
     try {
-      // Extract short code from URL
-      const url = new URL(result.shortUrl);
-      const shortCode = url.pathname.substring(1); // Remove leading /
-
-      await deleteShort(shortCode);
+      await deleteShort(result.shortCode, result.managementToken);
       setResult(null);
     } catch (err) {
       throw err;

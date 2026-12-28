@@ -1,111 +1,85 @@
 /**
  * API Layer for Snipurl
  * Typed fetch wrapper for backend communication
- * Handles plain-text and JSON responses, error normalization
+ * Handles JSON responses and error normalization
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+// vite.config.ts fails any build without VITE_API_BASE_URL, so the localhost fallback
+// only exists in the dev server and never ships in a production bundle.
+const API_BASE_URL: string = (
+  import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '')
+).replace(/\/+$/, '');
 
 interface ApiError {
   error: string;
 }
 
+export interface CreatedLink {
+  shortCode: string;
+  shortUrl: string;
+  /** Secret that authorizes deleting the link. The API returns it only once, at creation. */
+  managementToken: string;
+  expiresAt: string;
+}
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+/**
+ * POST a JSON body and parse the JSON response.
+ * Non-2xx responses throw an Error carrying the API's `error` message.
+ */
+async function postJson<T>(path: string, body: unknown, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    method: 'POST',
+    headers: { ...JSON_HEADERS, ...init.headers },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+
+  if (!response.ok) {
+    let message = text;
+    try {
+      message = (JSON.parse(text) as ApiError).error || text;
+    } catch {
+      // Plain-text error body
+    }
+    throw new Error(message || `HTTP ${response.status}`);
+  }
+
+  return JSON.parse(text) as T;
+}
+
 /**
  * Shorten a long URL (auto-generated short code)
  */
-export async function shorten(
-  longUrl: string,
-): Promise<string> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/shorten`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ longUrl }),
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      try {
-        const json = JSON.parse(text) as ApiError;
-        throw new Error(json.error || `HTTP ${response.status}`);
-      } catch {
-        throw new Error(text || `HTTP ${response.status}`);
-      }
-    }
-
-    const text = await response.text();
-    return text.trim();
-  } catch (error) {
-    if (error instanceof Error) throw error;
-    throw new Error('Failed to shorten URL');
-  }
+export function shorten(longUrl: string): Promise<CreatedLink> {
+  return postJson<CreatedLink>('/shorten', { longUrl });
 }
 
 /**
  * Shorten a URL with a custom code
  */
-export async function shortenCustom(
+export function shortenCustom(
   customCode: string,
   longUrl: string,
   signal?: AbortSignal
-): Promise<string> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/custom`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ customCode, longUrl }),
-      signal,
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      try {
-        const json = JSON.parse(text) as ApiError;
-        throw new Error(json.error || `HTTP ${response.status}`);
-      } catch {
-        throw new Error(text || `HTTP ${response.status}`);
-      }
-    }
-
-    const text = await response.text();
-    return text.trim();
-  } catch (error) {
-    if (error instanceof Error) throw error;
-    throw new Error('Failed to create custom short URL');
-  }
+): Promise<CreatedLink> {
+  return postJson<CreatedLink>('/custom', { customCode, longUrl }, { signal });
 }
 
 /**
- * Delete a short URL by its code
+ * Delete a short URL. Requires the management token returned when it was created.
  */
-export async function deleteShort(
+export function deleteShort(
   shortCode: string,
+  managementToken: string,
   signal?: AbortSignal
 ): Promise<{ message: string }> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/delete`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ shortCode }),
-      signal,
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      try {
-        const json = JSON.parse(text) as ApiError;
-        throw new Error(json.error || `HTTP ${response.status}`);
-      } catch {
-        throw new Error(text || `HTTP ${response.status}`);
-      }
-    }
-
-    const json = (await response.json()) as { message: string };
-    return json;
-  } catch (error) {
-    if (error instanceof Error) throw error;
-    throw new Error('Failed to delete short URL');
-  }
+  return postJson<{ message: string }>('/delete', { shortCode }, {
+    headers: { Authorization: `Bearer ${managementToken}` },
+    signal,
+  });
 }
 
 /**
@@ -116,6 +90,6 @@ export function getApiHost(): string {
     const url = new URL(API_BASE_URL);
     return url.host;
   } catch {
-    return 'localhost:8000';
+    return API_BASE_URL;
   }
 }

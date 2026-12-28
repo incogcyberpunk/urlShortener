@@ -24,13 +24,14 @@ export function isValidUrl(value: string): boolean {
 
 /**
  * Validate a custom code
- * - Letters and digits only: [A-Za-z0-9]
+ * - Letters, digits, hyphens and underscores: [A-Za-z0-9_-]
  * - 1-15 characters
- * - No underscores, hyphens, or special characters
+ * - The backend also rejects reserved names such as "health" or "shorten"
  */
+const CUSTOM_CODE_PATTERN = /^[A-Za-z0-9_-]{1,15}$/;
+
 export function isValidCustomCode(value: string): boolean {
-  const regex = /^[A-Za-z0-9]{1,15}$/;
-  return regex.test(value);
+  return CUSTOM_CODE_PATTERN.test(value);
 }
 
 /**
@@ -64,8 +65,8 @@ export function getCustomCodeErrorMessage(value: string): string | null {
   if (value.length > 15) {
     return 'Custom code is too long (max 15 characters)';
   }
-  if (!/^[A-Za-z0-9]{1,15}$/.test(value)) {
-    return 'Custom code must contain only letters and numbers';
+  if (!CUSTOM_CODE_PATTERN.test(value)) {
+    return 'Custom code may contain only letters, numbers, - and _';
   }
   return null;
 }
