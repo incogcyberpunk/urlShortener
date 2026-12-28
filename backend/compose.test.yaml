@@ -1,0 +1,30 @@
+---
+# Throwaway PostgreSQL and Redis for `bun test` (bun run test:deps). Data lives in tmpfs and is
+# gone when the containers stop. Ports match the defaults in tests/setup.ts.
+name: snipurl-test
+
+services:
+  postgres:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_DB: snipurl_test
+      POSTGRES_PASSWORD: test
+    tmpfs:
+      - /var/lib/postgresql
+    ports:
+      - 127.0.0.1:55432:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d snipurl_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8.6-trixie
+    ports:
+      - 127.0.0.1:56379:6379
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
