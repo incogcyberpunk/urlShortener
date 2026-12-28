@@ -4,7 +4,11 @@
  * Handles JSON responses and error normalization
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+// vite.config.ts fails any build without VITE_API_BASE_URL, so the localhost fallback
+// only exists in the dev server and never ships in a production bundle.
+const API_BASE_URL: string = (
+  import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '')
+).replace(/\/+$/, '');
 
 interface ApiError {
   error: string;
@@ -86,6 +90,6 @@ export function getApiHost(): string {
     const url = new URL(API_BASE_URL);
     return url.host;
   } catch {
-    return 'localhost:8000';
+    return API_BASE_URL;
   }
 }
