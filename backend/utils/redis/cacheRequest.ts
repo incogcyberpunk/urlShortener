@@ -1,5 +1,6 @@
 import initRedisClient from "../modules/initRedisClient";
 
+// NX keeps a racing cold-cache read from overwriting a deletion tombstone with a stale URL.
 const cacheRequest = async (shortCode: string, longUrl: string, expiresAt: Date) => {
     const redis = initRedisClient;
     const ttlInSeconds = Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000);
@@ -10,8 +11,8 @@ const cacheRequest = async (shortCode: string, longUrl: string, expiresAt: Date)
     }
 
     try {
-        await redis.set(`long_url:${shortCode}`, longUrl, "EX", ttlInSeconds);
-        console.log(`Cached long URL for short code ${shortCode} with TTL of ${ttlInSeconds} seconds`)
+        const stored = await redis.set(`long_url:${shortCode}`, longUrl, "EX", ttlInSeconds, "NX");
+        if (stored) console.log(`Cached long URL for short code ${shortCode} with TTL of ${ttlInSeconds} seconds`)
     }
     catch (error) {
         console.error(`Error caching request for short code ${shortCode}:`, error);

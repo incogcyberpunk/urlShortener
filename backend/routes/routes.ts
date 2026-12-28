@@ -1,13 +1,15 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import generateShortCode from "../utils/shortCode/generateShortCode";
 import getCachedRequest from "../utils/redis/getCachedRequest";
 import maintainHitCount from "../utils/redis/maintainHitCount";
 import getLongUrl from "../utils/db/getLongUrl";
 import cacheRequest from "../utils/redis/cacheRequest";
 import storeShortCode from "../utils/db/storeShortCode";
-import deleteShortCode from "../utils/db/deleteShortCode";
+import deleteShortCode, { checkDeletePermission } from "../utils/db/deleteShortCode";
 import checkValidUrl from "../utils/longUrl/checkValidUrl";
 import validateCustomCode, { isReservedCode } from "../utils/shortCode/validateCustomCode";
+import { createManagementToken, hashManagementToken, readBearerToken } from "../utils/shortCode/managementToken";
+import { clearHitCount, tombstoneCachedUrl } from "../utils/redis/invalidateShortCode";
 import config from "../utils/modules/config";
 
 const router = Router();
@@ -18,6 +20,24 @@ const INVALID_URL_ERROR = "Invalid URL format. Please provide a valid URL starti
 const readLongUrl = (body: unknown): unknown => {
     const longUrl = (body as { longUrl?: unknown } | undefined)?.longUrl;
     return typeof longUrl === "string" ? longUrl.trim() : longUrl;
+};
+
+// Stores the link with a new management token. Returns null when the code is already taken.
+const createLink = async (shortCode: string, longUrl: string) => {
+    const { token, hash } = createManagementToken();
+    const stored = await storeShortCode(shortCode, longUrl, hash);
+    if (!stored) return null;
+    return {
+        shortCode,
+        shortUrl: `${config.publicBaseUrl}/${shortCode}`,
+        managementToken: token,
+        expiresAt: stored.expiresAt,
+    };
+};
+
+// The body contains the management token, so browsers and proxies must not store it.
+const sendCreated = (res: Response, link: NonNullable<Awaited<ReturnType<typeof createLink>>>) => {
+    res.set("Cache-Control", "no-store").status(201).json(link);
 };
 
 // Create a short URL
@@ -32,9 +52,8 @@ router.post('/shorten', async (req, res) => {
         const shortCode = generateShortCode()
         if (isReservedCode(shortCode)) continue;
 
-        if (await storeShortCode(shortCode, longUrl)) {
-            return res.status(200).send(`${config.publicBaseUrl}/${shortCode}`)
-        }
+        const link = await createLink(shortCode, longUrl);
+        if (link) return sendCreated(res, link);
         console.warn(`Short code collision for ${shortCode} (attempt ${attempt} of ${MAX_GENERATION_ATTEMPTS})`)
     }
 
@@ -70,19 +89,39 @@ router.get('/:shortCode', async (req, res) => {
 
 })
 
-// Delete the short URL
+// Delete the short URL. Requires the management token returned when the link was created.
 router.post('/delete', async (req, res) => {
-    // const { shortCode: string } = req.body;
-    const shortCode: string = req.body.shortCode;
-
-    if (!shortCode) return res.status(400).send('Provide a proper short URL')
-
-    if (await deleteShortCode(shortCode)) {
-        res.status(200).json({ message: "Short code deleted successfully" })
+    const token = readBearerToken(req.get('authorization'));
+    if (!token) {
+        res.set('WWW-Authenticate', 'Bearer');
+        return res.status(401).json({ error: "Send the management token as `Authorization: Bearer <token>`" })
     }
-    else {
-        res.status(500).json({ error: "Failed to delete short code" })
+
+    const shortCode: unknown = req.body?.shortCode;
+    if (typeof shortCode !== 'string' || shortCode.length === 0 || shortCode.length > 15) {
+        return res.status(400).json({ error: "Provide the shortCode to delete" })
     }
+
+    const tokenHash = hashManagementToken(token);
+    const permission = await checkDeletePermission(shortCode, tokenHash);
+    if (permission === "not_found") return res.status(404).json({ error: "Short code not found" })
+    if (permission === "forbidden") return res.status(403).json({ error: "Management token does not match this short code" })
+
+    // Invalidate the cache first: if Redis is down, refuse rather than leave a cached URL
+    // that would keep redirecting after the row is deleted.
+    try {
+        await tombstoneCachedUrl(shortCode);
+    } catch (error) {
+        console.error(`Deletion of ${shortCode} refused, cache invalidation failed:`, (error as Error).message);
+        return res.status(503).json({ error: "Could not invalidate the cache, the link was not deleted. Please retry." })
+    }
+
+    if (!await deleteShortCode(shortCode, tokenHash)) {
+        return res.status(404).json({ error: "Short code not found" })
+    }
+    await clearHitCount(shortCode);
+
+    res.status(200).json({ message: "Short code deleted successfully" })
 })
 
 // Create a custom short URL
@@ -96,10 +135,11 @@ router.post('/custom', async (req, res) => {
     const codeError = validateCustomCode(customCode);
     if (codeError) return res.status(400).json({ error: codeError })
 
-    if (!await storeShortCode(customCode as string, longUrl)) {
+    const link = await createLink(customCode as string, longUrl);
+    if (!link) {
         return res.status(409).json({ error: "Custom code already exists, please choose a different one" })
     }
-    res.status(200).send(`${config.publicBaseUrl}/${customCode}`)
+    sendCreated(res, link);
 });
 
 export default router;
