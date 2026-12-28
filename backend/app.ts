@@ -6,6 +6,10 @@ import config from "./utils/modules/config";
 const app = express();
 app.disable('x-powered-by')
 
+// Which proxies may set X-Forwarded-For (see TRUST_PROXY). With the default (false),
+// req.ip is the TCP peer address and client-supplied forwarding headers are ignored.
+app.set('trust proxy', config.trustProxy)
+
 // Exact frontend origin only. Registered before the body parser so error responses
 // (for example invalid JSON) still carry CORS headers and the browser can read them.
 app.use(cors({

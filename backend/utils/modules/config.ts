@@ -24,6 +24,16 @@ const toCount = (name: string, value: string | undefined, fallback: number): num
     return Number(value);
 };
 
+// Express `trust proxy`: unset means "no proxy", so req.ip is the TCP peer address.
+const toTrustProxy = (value: string | undefined): false | number | string[] => {
+    if (value === undefined || value === "" || value === "false") return false;
+    if (value === "true") {
+        throw new Error("TRUST_PROXY=true would trust any client-supplied X-Forwarded-For. Set a hop count or the proxy addresses instead.");
+    }
+    if (/^\d+$/.test(value)) return Number(value);
+    return value.split(",").map((entry) => entry.trim()).filter(Boolean);
+};
+
 export const loadConfig = (env: Env) => {
     const production = env.NODE_ENV === "production";
     const port = toCount("PORT", env.PORT, 8000);
@@ -40,10 +50,24 @@ export const loadConfig = (env: Env) => {
         throw new Error("PUBLIC_BASE_URL must use https when NODE_ENV=production");
     }
 
+    const windowSeconds = toCount("RATE_LIMIT_WINDOW_SECONDS", env.RATE_LIMIT_WINDOW_SECONDS, 60);
+    if (windowSeconds < 1) throw new Error("RATE_LIMIT_WINDOW_SECONDS must be at least 1");
+
     return {
         port,
         publicBaseUrl,
         frontendOrigin: toOrigin("FRONTEND_URL", setting("FRONTEND_URL", "http://localhost:3000")),
+        trustProxy: toTrustProxy(env.TRUST_PROXY),
+        rateLimit: {
+            windowSeconds,
+            // Requests per client IP per window. 0 disables the limit for that route.
+            limits: {
+                shorten: toCount("RATE_LIMIT_SHORTEN", env.RATE_LIMIT_SHORTEN, 30),
+                custom: toCount("RATE_LIMIT_CUSTOM", env.RATE_LIMIT_CUSTOM, 10),
+                delete: toCount("RATE_LIMIT_DELETE", env.RATE_LIMIT_DELETE, 10),
+                redirect: toCount("RATE_LIMIT_REDIRECT", env.RATE_LIMIT_REDIRECT, 600),
+            },
+        },
     };
 };
 

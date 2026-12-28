@@ -9,6 +9,7 @@ import deleteShortCode, { checkDeletePermission } from "../utils/db/deleteShortC
 import checkValidUrl from "../utils/longUrl/checkValidUrl";
 import validateCustomCode, { isReservedCode } from "../utils/shortCode/validateCustomCode";
 import { createManagementToken, hashManagementToken, readBearerToken } from "../utils/shortCode/managementToken";
+import rateLimit from "../utils/redis/rateLimit";
 import { clearHitCount, tombstoneCachedUrl } from "../utils/redis/invalidateShortCode";
 import sql from "../utils/modules/dbConnection";
 import redis from "../utils/modules/initRedisClient";
@@ -58,7 +59,7 @@ router.get('/ready', async (_req, res) => {
 })
 
 // Create a short URL
-router.post('/shorten', async (req, res) => {
+router.post('/shorten', rateLimit('shorten'), async (req, res) => {
     const longUrl = readLongUrl(req.body);
     if (!checkValidUrl(longUrl)) {
         return res.status(400).json({ error: INVALID_URL_ERROR })
@@ -78,8 +79,8 @@ router.post('/shorten', async (req, res) => {
 })
 
 // Redirect to the long URL
-router.get('/:shortCode', async (req, res) => {
-    const shortCode = req.params.shortCode;
+router.get('/:shortCode', rateLimit('redirect'), async (req, res) => {
+    const shortCode = req.params.shortCode as string;
 
     // Check if short code exists in cache like Redis (a Redis failure counts as a miss)
     const cachedLongUrl = await getCachedRequest(shortCode)
@@ -104,7 +105,7 @@ router.get('/:shortCode', async (req, res) => {
 })
 
 // Delete the short URL. Requires the management token returned when the link was created.
-router.post('/delete', async (req, res) => {
+router.post('/delete', rateLimit('delete'), async (req, res) => {
     const token = readBearerToken(req.get('authorization'));
     if (!token) {
         res.set('WWW-Authenticate', 'Bearer');
@@ -139,7 +140,7 @@ router.post('/delete', async (req, res) => {
 })
 
 // Create a custom short URL
-router.post('/custom', async (req, res) => {
+router.post('/custom', rateLimit('custom'), async (req, res) => {
     const longUrl = readLongUrl(req.body);
     if (!checkValidUrl(longUrl)) {
         return res.status(400).json({ error: INVALID_URL_ERROR })
