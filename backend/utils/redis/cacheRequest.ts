@@ -1,5 +1,6 @@
 import initRedisClient from "../modules/initRedisClient";
 
+// Best effort: a failed cache write is logged and never blocks the redirect.
 // NX keeps a racing cold-cache read from overwriting a deletion tombstone with a stale URL.
 const cacheRequest = async (shortCode: string, longUrl: string, expiresAt: Date) => {
     const redis = initRedisClient;
@@ -15,8 +16,7 @@ const cacheRequest = async (shortCode: string, longUrl: string, expiresAt: Date)
         if (stored) console.log(`Cached long URL for short code ${shortCode} with TTL of ${ttlInSeconds} seconds`)
     }
     catch (error) {
-        console.error(`Error caching request for short code ${shortCode}:`, error);
-        throw error;
+        console.error(`Error caching request for short code ${shortCode}:`, (error as Error).message);
     }
 };
 

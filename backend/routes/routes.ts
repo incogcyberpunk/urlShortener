@@ -10,6 +10,8 @@ import checkValidUrl from "../utils/longUrl/checkValidUrl";
 import validateCustomCode, { isReservedCode } from "../utils/shortCode/validateCustomCode";
 import { createManagementToken, hashManagementToken, readBearerToken } from "../utils/shortCode/managementToken";
 import { clearHitCount, tombstoneCachedUrl } from "../utils/redis/invalidateShortCode";
+import sql from "../utils/modules/dbConnection";
+import redis from "../utils/modules/initRedisClient";
 import config from "../utils/modules/config";
 
 const router = Router();
@@ -40,6 +42,21 @@ const sendCreated = (res: Response, link: NonNullable<Awaited<ReturnType<typeof 
     res.set("Cache-Control", "no-store").status(201).json(link);
 };
 
+// Liveness: the process is up and serving HTTP.
+router.get('/health', (_req, res) => {
+    res.status(200).json({ status: "ok" })
+})
+
+// Readiness: PostgreSQL must answer. Redis is reported but optional, because redirects fall back to PostgreSQL.
+router.get('/ready', async (_req, res) => {
+    const [postgres, cache] = await Promise.allSettled([sql`SELECT 1`, redis.ping()]);
+    const status = {
+        postgres: postgres.status === "fulfilled" ? "ok" : "unavailable",
+        redis: cache.status === "fulfilled" ? "ok" : "unavailable",
+    };
+    res.status(status.postgres === "ok" ? 200 : 503).json(status)
+})
+
 // Create a short URL
 router.post('/shorten', async (req, res) => {
     const longUrl = readLongUrl(req.body);
@@ -63,9 +80,8 @@ router.post('/shorten', async (req, res) => {
 // Redirect to the long URL
 router.get('/:shortCode', async (req, res) => {
     const shortCode = req.params.shortCode;
-    const shortUrl = `${config.publicBaseUrl}/${shortCode}`
 
-    // Check if short code exists in cache like Redis
+    // Check if short code exists in cache like Redis (a Redis failure counts as a miss)
     const cachedLongUrl = await getCachedRequest(shortCode)
     if (cachedLongUrl) {
         console.log(`Redirecting to \`${cachedLongUrl}\` from cache for \`${shortCode}\``);
@@ -74,7 +90,7 @@ router.get('/:shortCode', async (req, res) => {
         return res.status(302).redirect(cachedLongUrl)
     }
 
-    // Get longUrl from database
+    // Get longUrl from database. A PostgreSQL error propagates as a 500, never as a 404.
     const longUrlData = await getLongUrl(shortCode)
     if (!longUrlData) return res.status(404).json({ error: "Short code not found or expired" })
 
@@ -83,10 +99,8 @@ router.get('/:shortCode', async (req, res) => {
 
     await maintainHitCount(shortCode);
 
-    console.log(`Redirecting short URL \`${shortUrl}\` to \`${longUrl}\``)
+    console.log(`Redirecting short URL \`${config.publicBaseUrl}/${shortCode}\` to \`${longUrl}\``)
     res.status(302).redirect(longUrl)
-    //
-
 })
 
 // Delete the short URL. Requires the management token returned when the link was created.
